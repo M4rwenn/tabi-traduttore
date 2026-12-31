@@ -334,3 +334,17 @@ textarea { min-height: 120px; resize: vertical; }
 
 ol.steps { margin: 8px 0 0; padding-left: 18px; }
 ol.steps li { margin: 6px 0; }
+
+.pair {
+  display: grid;
+  gap: 10px;
+  margin: 10px 0;
+}
+
+.ja-line {
+  font-size: 22px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+
+a { color: var(--indigo); }

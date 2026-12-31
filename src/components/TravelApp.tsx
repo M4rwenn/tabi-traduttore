@@ -11,18 +11,18 @@ import {
   saveHistoryItem,
   speakWithFallback,
 } from "@/lib/browser";
+import { findDishImage } from "@/lib/dishImage";
+import { analyzePhoto, transcribeAudio, translateText } from "@/lib/gemini";
+import { clearGeminiKey, looksLikeGeminiKey, readGeminiKey, saveGeminiKey } from "@/lib/key";
 import { LANGUAGES, languageByCode } from "@/lib/languages";
 import { ORDER_PHRASE, PHRASE_CATEGORIES, PHRASES } from "@/lib/phrases";
 import type { Dish, HistoryItem, PhotoResult } from "@/lib/types";
 
+const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
 type Tab = "foto" | "voce" | "testo" | "frasi" | "storia";
 
 const ALLERGENS = ["arachidi", "crostacei", "glutine", "soia", "uova", "latte", "pesce", "sesamo", "frutta a guscio"];
-
-async function readError(response: Response): Promise<string> {
-  const payload = (await response.json().catch(() => null)) as { error?: string } | null;
-  return payload?.error || "Qualcosa non ha funzionato. Riprova.";
-}
 
 export function TravelApp() {
   const [tab, setTab] = useState<Tab>("foto");
@@ -31,10 +31,14 @@ export function TravelApp() {
   const [source, setSource] = useState("ja");
   const [textSource, setTextSource] = useState("auto");
   const [myAllergens, setMyAllergens] = useState<string[]>([]);
-  const [ready, setReady] = useState<boolean | null>(null);
+  const [hasKey, setHasKey] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [keyDraft, setKeyDraft] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
   const [showInstall, setShowInstall] = useState(false);
+  const [offline, setOffline] = useState(false);
+  const [japaneseOpen, setJapaneseOpen] = useState(false);
 
   const [photos, setPhotos] = useState<{ id: string; dataUrl: string; result?: PhotoResult }[]>([]);
   const [photoIndex, setPhotoIndex] = useState(0);
@@ -73,12 +77,19 @@ export function TravelApp() {
     const savedAllergens = localStorage.getItem("tabi-allergens");
     if (savedAllergens) setMyAllergens(JSON.parse(savedAllergens) as string[]);
     setShowInstall(!isStandalone());
-    if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => undefined);
-    fetch("/api/status")
-      .then((response) => response.json())
-      .then((payload: { ready?: boolean }) => setReady(Boolean(payload.ready)))
-      .catch(() => setReady(false));
+    setHasKey(Boolean(readGeminiKey()));
+    setOffline(!navigator.onLine);
+    const syncOnline = () => setOffline(!navigator.onLine);
+    window.addEventListener("online", syncOnline);
+    window.addEventListener("offline", syncOnline);
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register(`${BASE_PATH}/sw.js`, { scope: `${BASE_PATH}/` || "./" }).catch(() => undefined);
+    }
     readHistory<HistoryItem>().then(setHistory).catch(() => undefined);
+    return () => {
+      window.removeEventListener("online", syncOnline);
+      window.removeEventListener("offline", syncOnline);
+    };
   }, []);
 
   useEffect(() => {
@@ -95,10 +106,9 @@ export function TravelApp() {
     const dishes = current?.result?.dishes ?? [];
     for (const dish of dishes) {
       if (dishImages[dish.id] || !dish.imageQuery) continue;
-      fetch(`/api/dish-image?q=${encodeURIComponent(dish.imageQuery)}`)
-        .then((response) => response.json())
-        .then((payload: { url?: string | null }) => {
-          if (payload.url) setDishImages((prev) => ({ ...prev, [dish.id]: payload.url as string }));
+      findDishImage(dish.imageQuery)
+        .then((url) => {
+          if (url) setDishImages((prev) => ({ ...prev, [dish.id]: url }));
         })
         .catch(() => undefined);
     }
@@ -114,18 +124,20 @@ export function TravelApp() {
     setHistory(await readHistory<HistoryItem>());
   }
 
+  function needKey(): boolean {
+    if (readGeminiKey()) return true;
+    setSettingsOpen(true);
+    setError("Per tradurre serve la tua chiave Gemini gratuita. Le istruzioni sono qui sotto.");
+    return false;
+  }
+
   async function analyzeDataUrl(dataUrl: string) {
+    if (!needKey()) return;
     setError("");
-    setBusy("Sto leggendo la foto…");
+    setBusy("Sto leggendo la foto, anche il testo scritto a mano…");
     setSelected([]);
     try {
-      const response = await fetch("/api/analyze", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ image: dataUrl, target, allergens: myAllergens }),
-      });
-      if (!response.ok) throw new Error(await readError(response));
-      const result = (await response.json()) as PhotoResult;
+      const result = await analyzePhoto(dataUrl, target, myAllergens);
       const id = crypto.randomUUID();
       setPhotos((prev) => {
         const next = [...prev, { id, dataUrl, result }];
@@ -165,7 +177,7 @@ export function TravelApp() {
     setError("");
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: "environment" } },
+        video: { facingMode: { ideal: "environment" }, width: { ideal: 3840 }, height: { ideal: 2160 } },
         audio: false,
       });
       streamRef.current = stream;
@@ -194,13 +206,19 @@ export function TravelApp() {
     canvas.width = video.videoWidth || 1280;
     canvas.height = video.videoHeight || 720;
     canvas.getContext("2d")?.drawImage(video, 0, 0);
-    const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
     stopCamera();
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.95));
+    if (!blob) {
+      setError("Non riesco a salvare lo scatto. Riprova.");
+      return;
+    }
+    const dataUrl = await fileToJpegDataUrl(blob);
     await analyzeDataUrl(dataUrl);
   }
 
   async function startRecording() {
     setError("");
+    if (!needKey()) return;
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       setError("Questo iPhone non può registrare l’audio da qui. Aggiorna iOS e riprova.");
       return;
@@ -234,27 +252,17 @@ export function TravelApp() {
   }
 
   async function finishRecording(mime: string) {
+    if (!needKey()) return;
     setBusy("Sto ascoltando…");
     try {
       const blob = new Blob(chunksRef.current, { type: mime });
       const spoken = voiceSide === "me" ? "it" : source === "auto" ? "ja" : source;
-      const form = new FormData();
-      form.append("file", blob, mime.includes("mp4") || mime.includes("aac") ? "clip.mp4" : "clip.webm");
-      form.append("language", spoken);
-      const speech = await fetch("/api/speech", { method: "POST", body: form });
-      if (!speech.ok) throw new Error(await readError(speech));
-      const transcript = (await speech.json()) as { text: string; sample?: boolean };
-      setHeard(transcript.text);
+      const heardText = await transcribeAudio(blob, spoken);
+      setHeard(heardText);
       const other = source === "auto" ? "ja" : source;
       const from = voiceSide === "me" ? "it" : other;
       const to = voiceSide === "me" ? other : target;
-      const translated = await fetch("/api/translate", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ text: transcript.text, source: from, target: to }),
-      });
-      if (!translated.ok) throw new Error(await readError(translated));
-      const payload = (await translated.json()) as { translation: string; romaji: string };
+      const payload = await translateText(heardText, from, to);
       setVoiceOut(payload.translation);
       setVoiceRomaji(payload.romaji);
       setFlipped(voiceSide === "me");
@@ -263,7 +271,7 @@ export function TravelApp() {
         createdAt: Date.now(),
         kind: "voce",
         title: voiceSide === "me" ? "Tu hai parlato" : "Ha parlato l’altra persona",
-        original: transcript.text,
+        original: heardText,
         translation: payload.translation,
         favorite: false,
       });
@@ -277,17 +285,12 @@ export function TravelApp() {
     }
   }
 
-  async function translateText() {
+  async function translateTypedText() {
+    if (!needKey()) return;
     setError("");
     setBusy("Traduco…");
     try {
-      const response = await fetch("/api/translate", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ text: textIn, source: textSource, target }),
-      });
-      if (!response.ok) throw new Error(await readError(response));
-      const payload = (await response.json()) as { translation: string; romaji: string; notes: string };
+      const payload = await translateText(textIn, textSource, target);
       setTextOut(payload.translation);
       setTextRomaji(payload.romaji);
       setTextNotes(payload.notes);
@@ -334,16 +337,56 @@ export function TravelApp() {
           <h1 className="brand">Tabi</h1>
           <p className="sub">Tokyo, Fuji, Kyoto, Osaka, Nara · 20 gen – 2 feb 2027</p>
         </div>
-        <button className="icon-btn" type="button" onClick={() => setTheme(theme === "dark" ? "light" : theme === "light" ? "auto" : "dark")} aria-label="Cambia tema">
-          {theme === "dark" ? "Scuro" : theme === "light" ? "Chiaro" : "Auto"}
-        </button>
+        <div className="row" style={{ flex: "0 0 auto" }}>
+          <button className="icon-btn" type="button" onClick={() => setSettingsOpen(true)} aria-label="Impostazioni">Chiave</button>
+          <button className="icon-btn" type="button" onClick={() => setTheme(theme === "dark" ? "light" : theme === "light" ? "auto" : "dark")} aria-label="Cambia tema">
+            {theme === "dark" ? "Scuro" : theme === "light" ? "Chiaro" : "Auto"}
+          </button>
+        </div>
       </header>
 
-      {ready === false && (
-        <div className="banner">Modalità esempio: la traduzione vera parte quando è impostata la chiave del servizio. I risultati qui sotto sono di prova.</div>
+      {!hasKey && (
+        <div className="banner">Tabi è gratis e usa la tua chiave Gemini. Il frasario funziona subito; per foto, voce e testo apri Chiave e segui i passaggi.</div>
       )}
+      {offline && <div className="banner">Sei offline. Frasario e cronologia restano su questo iPhone. Per tradurre serve la connessione.</div>}
       {error && <div className="error" role="alert">{error}</div>}
       {busy && <div className="banner">{busy}</div>}
+
+      {settingsOpen && (
+        <div className="card stack">
+          <strong>Chiave Gemini gratuita</strong>
+          <p className="small">La chiave resta solo su questo iPhone. Non viene salvata nel sito e non serve un abbonamento.</p>
+          <ol className="steps small">
+            <li>Apri Safari e vai su <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">aistudio.google.com/apikey</a>.</li>
+            <li>Accedi con un account Google. Non serve la carta di credito.</li>
+            <li>Tocca Crea chiave API, poi crea la chiave in un progetto nuovo se te lo chiede.</li>
+            <li>Copia la chiave e incollala qui sotto.</li>
+            <li>Tocca Salva. Poi puoi fotografare un menu, anche scritto a mano.</li>
+          </ol>
+          <label className="small">Incolla la chiave
+            <input className="field" type="password" autoComplete="off" value={keyDraft} onChange={(event) => setKeyDraft(event.target.value)} placeholder="Incolla qui la chiave" />
+          </label>
+          <button className="btn" type="button" onClick={() => {
+            if (!looksLikeGeminiKey(keyDraft)) {
+              setError("La chiave sembra incompleta. Copiala tutta da Google AI Studio.");
+              return;
+            }
+            saveGeminiKey(keyDraft);
+            setHasKey(true);
+            setKeyDraft("");
+            setSettingsOpen(false);
+            setError("");
+          }}>Salva la chiave</button>
+          {hasKey && (
+            <button className="btn secondary" type="button" onClick={() => {
+              clearGeminiKey();
+              setHasKey(false);
+              setKeyDraft("");
+            }}>Togli la chiave da questo iPhone</button>
+          )}
+          <button className="btn secondary" type="button" onClick={() => setSettingsOpen(false)}>Chiudi</button>
+        </div>
+      )}
 
       {tab === "foto" && (
         <section>
@@ -385,7 +428,7 @@ export function TravelApp() {
               <button className="btn secondary" type="button" onClick={() => libraryInput.current?.click()}>Dalla libreria</button>
               <button className="btn secondary" type="button" onClick={() => void startCamera()}>Fotocamera live</button>
             </div>
-            <p className="small muted">Menu, cartelli, etichette, scontrini, farmaci, biglietti, omikuji, musei. Anche il testo scritto a mano.</p>
+            <p className="small muted">Menu scritti a mano, lavagne, cartelli, etichette, scontrini, farmaci, biglietti, omikuji, musei. Inquadra il testo da vicino e con luce.</p>
             <input ref={cameraInput} hidden type="file" accept="image/*" capture="environment" onChange={(event) => void onFile(event.target.files?.[0])} />
             <input ref={libraryInput} hidden type="file" accept="image/*" onChange={(event) => void onFile(event.target.files?.[0])} />
           </div>
@@ -416,6 +459,7 @@ export function TravelApp() {
               myAllergens={myAllergens}
               onToggle={(id) => setSelected((prev) => prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id])}
               onOrder={() => setOrderOpen(true)}
+              onShowJapanese={() => setJapaneseOpen(true)}
               onDeletePhoto={() => {
                 setPhotos((prev) => prev.filter((item) => item.id !== current.id));
                 setPhotoIndex(0);
@@ -447,7 +491,7 @@ export function TravelApp() {
             <button className="btn" type="button" onClick={() => (recording ? stopRecording() : void startRecording())}>
               {recording ? "Tocca per fermare" : "Tocca per parlare"}
             </button>
-            <p className="small muted">Su iPhone la registrazione viene trascritta dal server, perché il riconoscimento vocale di Safari non è affidabile. Massimo 45 secondi.</p>
+            <p className="small muted">Su iPhone la registrazione viene trascritta con la tua chiave Gemini gratuita. Massimo 45 secondi.</p>
           </div>
           {(heard || voiceOut) && (
             <div className={`card ${flipped ? "flip" : ""}`}>
@@ -481,7 +525,7 @@ export function TravelApp() {
             </label>
           </div>
           <textarea value={textIn} onChange={(event) => setTextIn(event.target.value)} placeholder="Scrivi in italiano, inglese o giapponese…" />
-          <button className="btn" type="button" disabled={!textIn.trim() || Boolean(busy)} onClick={() => void translateText()}>Traduci</button>
+          <button className="btn" type="button" disabled={!textIn.trim() || Boolean(busy)} onClick={() => void translateTypedText()}>Traduci</button>
           {textOut && (
             <div>
               <p className="big">{textOut}</p>
@@ -571,6 +615,15 @@ export function TravelApp() {
         </div>
       )}
 
+      {japaneseOpen && current?.result && (
+        <div className="order" role="dialog" aria-label="Trascrizione giapponese">
+          <p>Mostra al personale</p>
+          <h2>Testo originale</h2>
+          <p className="ja" style={{ whiteSpace: "pre-wrap" }}>{current.result.originalText || current.result.dishes.map((dish) => dish.nameJa).join("\n")}</p>
+          <button className="btn" type="button" style={{ marginTop: 24 }} onClick={() => setJapaneseOpen(false)}>Chiudi</button>
+        </div>
+      )}
+
       <nav className="tabs" aria-label="Sezioni">
         {([
           ["foto", "Foto"],
@@ -594,6 +647,7 @@ function PhotoResultView({
   myAllergens,
   onToggle,
   onOrder,
+  onShowJapanese,
   onDeletePhoto,
 }: {
   photo: string;
@@ -603,12 +657,12 @@ function PhotoResultView({
   myAllergens: string[];
   onToggle: (id: string) => void;
   onOrder: () => void;
+  onShowJapanese: () => void;
   onDeletePhoto: () => void;
 }) {
   const [picked, setPicked] = useState<number[]>([]);
   return (
     <div className="stack">
-      {result.sample && <div className="banner">Risultato di esempio, non letto dalla tua foto.</div>}
       <div className="stage">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={photo} alt="Foto tradotta" />
@@ -623,11 +677,21 @@ function PhotoResultView({
         <h2 style={{ marginTop: 0 }}>{result.title}</h2>
         <p>{result.summary}</p>
         {result.romaji && <p className="muted">{result.romaji}</p>}
-        <p className="small">{result.translation}</p>
+        <div className="pair">
+          <div>
+            <div className="small muted">Giapponese originale</div>
+            <p className="ja-line">{result.originalText}</p>
+          </div>
+          <div>
+            <div className="small muted">Italiano</div>
+            <p>{result.translation}</p>
+          </div>
+        </div>
         <div className="row">
           <button className="btn secondary" type="button" onClick={() => void copyText(result.originalText)}>Copia originale</button>
           <button className="btn secondary" type="button" onClick={() => void copyText(result.translation || result.summary)}>Copia traduzione</button>
         </div>
+        <button className="btn" type="button" onClick={onShowJapanese}>Mostra il giapponese al personale</button>
       </div>
 
       {result.blocks.length > 0 && (
@@ -717,7 +781,7 @@ function DishRow({ dish, image, checked, myAllergens, onToggle }: { dish: Dish; 
           <input className="check" type="checkbox" checked={checked} onChange={onToggle} />
           <span><b>{dish.nameIt}</b></span>
         </label>
-        <div>{dish.nameJa}</div>
+        <div className="ja-line">{dish.nameJa}</div>
         <div className="small muted">{dish.romaji} {dish.price ? `· ${dish.price}` : ""}</div>
         <p className="small">{dish.explanation}</p>
         <div className="chips">

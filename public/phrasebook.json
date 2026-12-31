@@ -1,0 +1,471 @@
+[
+  {
+    "id": "r1",
+    "category": "Ristorante",
+    "it": "Un tavolo per una persona, per favore.",
+    "ja": "一人です。席をお願いします。",
+    "romaji": "Hitori desu. Seki o onegaishimasu."
+  },
+  {
+    "id": "r2",
+    "category": "Ristorante",
+    "it": "Il menu in inglese c’è?",
+    "ja": "英語のメニューはありますか。",
+    "romaji": "Eigo no menyū wa arimasu ka."
+  },
+  {
+    "id": "r3",
+    "category": "Ristorante",
+    "it": "Questo, per favore.",
+    "ja": "これをください。",
+    "romaji": "Kore o kudasai."
+  },
+  {
+    "id": "r4",
+    "category": "Ristorante",
+    "it": "Consigli della casa?",
+    "ja": "おすすめは何ですか。",
+    "romaji": "Osusume wa nan desu ka."
+  },
+  {
+    "id": "r5",
+    "category": "Ristorante",
+    "it": "Acqua, per favore.",
+    "ja": "お水をください。",
+    "romaji": "Omizu o kudasai."
+  },
+  {
+    "id": "r6",
+    "category": "Ristorante",
+    "it": "Il conto, per favore.",
+    "ja": "お会計をお願いします。",
+    "romaji": "Okaikei o onegaishimasu."
+  },
+  {
+    "id": "r7",
+    "category": "Ristorante",
+    "it": "Era delizioso. Grazie.",
+    "ja": "ごちそうさまでした。",
+    "romaji": "Gochisōsama deshita."
+  },
+  {
+    "id": "r8",
+    "category": "Ristorante",
+    "it": "Posso pagare con carta?",
+    "ja": "カードで払えますか。",
+    "romaji": "Kādo de haraemasu ka."
+  },
+  {
+    "id": "r9",
+    "category": "Ristorante",
+    "it": "Senza wasabi, per favore.",
+    "ja": "わさび抜きでお願いします。",
+    "romaji": "Wasabi nuki de onegaishimasu."
+  },
+  {
+    "id": "r10",
+    "category": "Ristorante",
+    "it": "Da asporto, per favore.",
+    "ja": "持ち帰りでお願いします。",
+    "romaji": "Mochikaeri de onegaishimasu."
+  },
+  {
+    "id": "s1",
+    "category": "Stazione",
+    "it": "Dov’è il binario per Kyoto?",
+    "ja": "京都行きのホームはどこですか。",
+    "romaji": "Kyōto-yuki no hōmu wa doko desu ka."
+  },
+  {
+    "id": "s2",
+    "category": "Stazione",
+    "it": "Un biglietto per Osaka, per favore.",
+    "ja": "大阪までの切符を一枚ください。",
+    "romaji": "Ōsaka made no kippu o ichimai kudasai."
+  },
+  {
+    "id": "s3",
+    "category": "Stazione",
+    "it": "Questo treno va a Tokyo?",
+    "ja": "この電車は東京に行きますか。",
+    "romaji": "Kono densha wa Tōkyō ni ikimasu ka."
+  },
+  {
+    "id": "s4",
+    "category": "Stazione",
+    "it": "A che ora parte il prossimo treno?",
+    "ja": "次の電車は何時ですか。",
+    "romaji": "Tsugi no densha wa nanji desu ka."
+  },
+  {
+    "id": "s5",
+    "category": "Stazione",
+    "it": "Devo cambiare treno?",
+    "ja": "乗り換えが必要ですか。",
+    "romaji": "Norikae ga hitsuyō desu ka."
+  },
+  {
+    "id": "s6",
+    "category": "Stazione",
+    "it": "Dov’è l’uscita?",
+    "ja": "出口はどこですか。",
+    "romaji": "Deguchi wa doko desu ka."
+  },
+  {
+    "id": "s7",
+    "category": "Stazione",
+    "it": "Posso usare la IC card?",
+    "ja": "ICカードは使えますか。",
+    "romaji": "Ai shī kādo wa tsukaemasu ka."
+  },
+  {
+    "id": "s8",
+    "category": "Stazione",
+    "it": "Ho perso il treno.",
+    "ja": "電車に乗り遅れました。",
+    "romaji": "Densha ni noriokuremashita."
+  },
+  {
+    "id": "sh1",
+    "category": "Shopping",
+    "it": "Quanto costa?",
+    "ja": "いくらですか。",
+    "romaji": "Ikura desu ka."
+  },
+  {
+    "id": "sh2",
+    "category": "Shopping",
+    "it": "Posso provarlo?",
+    "ja": "試着してもいいですか。",
+    "romaji": "Shichaku shite mo ii desu ka."
+  },
+  {
+    "id": "sh3",
+    "category": "Shopping",
+    "it": "Avete una taglia più grande?",
+    "ja": "もっと大きいサイズはありますか。",
+    "romaji": "Motto ōkii saizu wa arimasu ka."
+  },
+  {
+    "id": "sh4",
+    "category": "Shopping",
+    "it": "Lo prendo.",
+    "ja": "これをください。",
+    "romaji": "Kore o kudasai."
+  },
+  {
+    "id": "sh5",
+    "category": "Shopping",
+    "it": "Tax free, per favore.",
+    "ja": "免税できますか。",
+    "romaji": "Menzei dekimasu ka."
+  },
+  {
+    "id": "sh6",
+    "category": "Shopping",
+    "it": "Un sacchetto, per favore.",
+    "ja": "袋をください。",
+    "romaji": "Fukuro o kudasai."
+  },
+  {
+    "id": "sh7",
+    "category": "Shopping",
+    "it": "Solo sto guardando.",
+    "ja": "見ているだけです。",
+    "romaji": "Mite iru dake desu."
+  },
+  {
+    "id": "sh8",
+    "category": "Shopping",
+    "it": "Accettate carte di credito?",
+    "ja": "クレジットカードは使えますか。",
+    "romaji": "Kurejitto kādo wa tsukaemasu ka."
+  },
+  {
+    "id": "d1",
+    "category": "Indicazioni",
+    "it": "Dov’è la stazione?",
+    "ja": "駅はどこですか。",
+    "romaji": "Eki wa doko desu ka."
+  },
+  {
+    "id": "d2",
+    "category": "Indicazioni",
+    "it": "Dov’è il bagno?",
+    "ja": "トイレはどこですか。",
+    "romaji": "Toire wa doko desu ka."
+  },
+  {
+    "id": "d3",
+    "category": "Indicazioni",
+    "it": "Mi sono perso.",
+    "ja": "道に迷いました。",
+    "romaji": "Michi ni mayoimashita."
+  },
+  {
+    "id": "d4",
+    "category": "Indicazioni",
+    "it": "Può indicarmi sulla mappa?",
+    "ja": "地図で教えてください。",
+    "romaji": "Chizu de oshiete kudasai."
+  },
+  {
+    "id": "d5",
+    "category": "Indicazioni",
+    "it": "È lontano a piedi?",
+    "ja": "歩いて遠いですか。",
+    "romaji": "Aruite tōi desu ka."
+  },
+  {
+    "id": "d6",
+    "category": "Indicazioni",
+    "it": "Vada dritto, per favore... cioè, è dritto?",
+    "ja": "まっすぐですか。",
+    "romaji": "Massugu desu ka."
+  },
+  {
+    "id": "d7",
+    "category": "Indicazioni",
+    "it": "Cerco questo indirizzo.",
+    "ja": "この住所を探しています。",
+    "romaji": "Kono jūsho o sagashite imasu."
+  },
+  {
+    "id": "d8",
+    "category": "Indicazioni",
+    "it": "Dov’è il deposito bagagli?",
+    "ja": "コインロッカーはどこですか。",
+    "romaji": "Koin rokkā wa doko desu ka."
+  },
+  {
+    "id": "e1",
+    "category": "Emergenze",
+    "it": "Aiuto!",
+    "ja": "助けてください。",
+    "romaji": "Tasukete kudasai."
+  },
+  {
+    "id": "e2",
+    "category": "Emergenze",
+    "it": "Chiami un’ambulanza.",
+    "ja": "救急車を呼んでください。",
+    "romaji": "Kyūkyūsha o yonde kudasai."
+  },
+  {
+    "id": "e3",
+    "category": "Emergenze",
+    "it": "Chiami la polizia.",
+    "ja": "警察を呼んでください。",
+    "romaji": "Keisatsu o yonde kudasai."
+  },
+  {
+    "id": "e4",
+    "category": "Emergenze",
+    "it": "Mi sento male.",
+    "ja": "気分が悪いです。",
+    "romaji": "Kibun ga warui desu."
+  },
+  {
+    "id": "e5",
+    "category": "Emergenze",
+    "it": "Ho perso il passaporto.",
+    "ja": "パスポートをなくしました。",
+    "romaji": "Pasupōto o nakushimashita."
+  },
+  {
+    "id": "e6",
+    "category": "Emergenze",
+    "it": "Dov’è l’ospedale?",
+    "ja": "病院はどこですか。",
+    "romaji": "Byōin wa doko desu ka."
+  },
+  {
+    "id": "e7",
+    "category": "Emergenze",
+    "it": "Ho bisogno di un medico che parli inglese.",
+    "ja": "英語が話せる医者が必要です。",
+    "romaji": "Eigo ga hanaseru isha ga hitsuyō desu."
+  },
+  {
+    "id": "e8",
+    "category": "Emergenze",
+    "it": "Il numero di emergenza in Giappone è 119 per ambulanza e 110 per la polizia.",
+    "ja": "救急車は一一九、警察は一一〇です。",
+    "romaji": "Kyūkyūsha wa hyaku jū kyū, keisatsu wa hyaku jū desu."
+  },
+  {
+    "id": "a1",
+    "category": "Allergie",
+    "it": "Ho un’allergia alimentare.",
+    "ja": "食物アレルギーがあります。",
+    "romaji": "Shokumotsu arerugī ga arimasu."
+  },
+  {
+    "id": "a2",
+    "category": "Allergie",
+    "it": "Sono allergico alle arachidi.",
+    "ja": "ピーナッツアレルギーがあります。",
+    "romaji": "Pīnattsu arerugī ga arimasu."
+  },
+  {
+    "id": "a3",
+    "category": "Allergie",
+    "it": "Sono allergico ai crostacei.",
+    "ja": "甲殻類のアレルギーがあります。",
+    "romaji": "Kōkakurui no arerugī ga arimasu."
+  },
+  {
+    "id": "a4",
+    "category": "Allergie",
+    "it": "Sono allergico al glutine.",
+    "ja": "グルテンのアレルギーがあります。",
+    "romaji": "Guruten no arerugī ga arimasu."
+  },
+  {
+    "id": "a5",
+    "category": "Allergie",
+    "it": "Sono allergico alla soia.",
+    "ja": "大豆のアレルギーがあります。",
+    "romaji": "Daizu no arerugī ga arimasu."
+  },
+  {
+    "id": "a6",
+    "category": "Allergie",
+    "it": "Sono allergico alle uova.",
+    "ja": "卵のアレルギーがあります。",
+    "romaji": "Tamago no arerugī ga arimasu."
+  },
+  {
+    "id": "a7",
+    "category": "Allergie",
+    "it": "Sono allergico al latte.",
+    "ja": "乳製品のアレルギーがあります。",
+    "romaji": "Nyūseihin no arerugī ga arimasu."
+  },
+  {
+    "id": "a8",
+    "category": "Allergie",
+    "it": "Questo piatto contiene allergeni?",
+    "ja": "この料理にアレルゲンは入っていますか。",
+    "romaji": "Kono ryōri ni arerugen wa haitte imasu ka."
+  },
+  {
+    "id": "a9",
+    "category": "Allergie",
+    "it": "Senza questo ingrediente, per favore.",
+    "ja": "これを抜いてください。",
+    "romaji": "Kore o nuite kudasai."
+  },
+  {
+    "id": "a10",
+    "category": "Allergie",
+    "it": "È una cosa seria. Per favore controlli.",
+    "ja": "重いアレルギーです。確認をお願いします。",
+    "romaji": "Omoi arerugī desu. Kakunin o onegaishimasu."
+  },
+  {
+    "id": "h1",
+    "category": "Hotel",
+    "it": "Ho una prenotazione.",
+    "ja": "予約しています。",
+    "romaji": "Yoyaku shite imasu."
+  },
+  {
+    "id": "h2",
+    "category": "Hotel",
+    "it": "A che ora è il check-out?",
+    "ja": "チェックアウトは何時ですか。",
+    "romaji": "Chekkuauto wa nanji desu ka."
+  },
+  {
+    "id": "h3",
+    "category": "Hotel",
+    "it": "Posso lasciare i bagagli?",
+    "ja": "荷物を預かってもらえますか。",
+    "romaji": "Nimotsu o azukatte moraemasu ka."
+  },
+  {
+    "id": "h4",
+    "category": "Hotel",
+    "it": "La password del Wi-Fi, per favore.",
+    "ja": "ワイファイのパスワードを教えてください。",
+    "romaji": "Waifai no pasuwādo o oshiete kudasai."
+  },
+  {
+    "id": "h5",
+    "category": "Hotel",
+    "it": "La chiave non funziona.",
+    "ja": "鍵が動きません。",
+    "romaji": "Kagi ga ugokimasen."
+  },
+  {
+    "id": "c1",
+    "category": "Cortesia",
+    "it": "Buongiorno.",
+    "ja": "おはようございます。",
+    "romaji": "Ohayō gozaimasu."
+  },
+  {
+    "id": "c2",
+    "category": "Cortesia",
+    "it": "Salve.",
+    "ja": "こんにちは。",
+    "romaji": "Konnichiwa."
+  },
+  {
+    "id": "c3",
+    "category": "Cortesia",
+    "it": "Buonasera.",
+    "ja": "こんばんは。",
+    "romaji": "Konbanwa."
+  },
+  {
+    "id": "c4",
+    "category": "Cortesia",
+    "it": "Grazie.",
+    "ja": "ありがとうございます。",
+    "romaji": "Arigatō gozaimasu."
+  },
+  {
+    "id": "c5",
+    "category": "Cortesia",
+    "it": "Mi scusi.",
+    "ja": "すみません。",
+    "romaji": "Sumimasen."
+  },
+  {
+    "id": "c6",
+    "category": "Cortesia",
+    "it": "Non parlo giapponese.",
+    "ja": "日本語が話せません。",
+    "romaji": "Nihongo ga hanasemasen."
+  },
+  {
+    "id": "c7",
+    "category": "Cortesia",
+    "it": "Può ripetere più lentamente?",
+    "ja": "もう少しゆっくり話してください。",
+    "romaji": "Mō sukoshi yukkuri hanashite kudasai."
+  },
+  {
+    "id": "c8",
+    "category": "Cortesia",
+    "it": "Può scriverlo, per favore?",
+    "ja": "書いてもらえますか。",
+    "romaji": "Kaite moraemasu ka."
+  },
+  {
+    "id": "c9",
+    "category": "Cortesia",
+    "it": "Sì.",
+    "ja": "はい。",
+    "romaji": "Hai."
+  },
+  {
+    "id": "c10",
+    "category": "Cortesia",
+    "it": "No, grazie.",
+    "ja": "いいえ、結構です。",
+    "romaji": "Iie, kekkō desu."
+  }
+]

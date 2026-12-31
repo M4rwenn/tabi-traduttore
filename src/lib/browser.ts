@@ -47,20 +47,63 @@ export async function deleteHistoryItem(id: string): Promise<void> {
   });
 }
 
-export async function fileToJpegDataUrl(file: Blob, maxSide = 1600): Promise<string> {
-  const bitmap = await createImageBitmap(file).catch(() => null);
+export async function fileToJpegDataUrl(file: Blob, maxSide = 2400): Promise<string> {
+  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" }).catch(() => null);
   const image = bitmap ?? (await loadImage(file));
   const width = "width" in image ? image.width : 0;
   const height = "height" in image ? image.height : 0;
-  const scale = Math.min(1, maxSide / Math.max(width, height));
+  const scale = Math.min(1, maxSide / Math.max(width, height, 1));
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(8, Math.round(width * scale));
   canvas.height = Math.max(8, Math.round(height * scale));
-  const context = canvas.getContext("2d");
+  const context = canvas.getContext("2d", { willReadFrequently: true });
   if (!context) throw new Error("Impossibile preparare la foto.");
   context.drawImage(image as CanvasImageSource, 0, 0, canvas.width, canvas.height);
+  enhanceForHandwriting(context, canvas.width, canvas.height);
   if (bitmap) bitmap.close();
-  return canvas.toDataURL("image/jpeg", 0.82);
+  return canvas.toDataURL("image/jpeg", 0.92);
+}
+
+function enhanceForHandwriting(context: CanvasRenderingContext2D, width: number, height: number): void {
+  const frame = context.getImageData(0, 0, width, height);
+  const pixels = frame.data;
+  let min = 255;
+  let max = 0;
+  for (let i = 0; i < pixels.length; i += 16) {
+    const y = 0.2126 * pixels[i] + 0.7152 * pixels[i + 1] + 0.0722 * pixels[i + 2];
+    if (y < min) min = y;
+    if (y > max) max = y;
+  }
+  const span = Math.max(24, max - min);
+  const contrast = span < 140 ? 1.28 : 1.12;
+  for (let i = 0; i < pixels.length; i += 4) {
+    for (let channel = 0; channel < 3; channel += 1) {
+      const stretched = ((pixels[i + channel] - min) / span) * 255;
+      const mixed = pixels[i + channel] * 0.35 + stretched * 0.65;
+      pixels[i + channel] = Math.max(0, Math.min(255, (mixed - 128) * contrast + 128));
+    }
+  }
+  context.putImageData(frame, 0, 0);
+
+  const copy = context.getImageData(0, 0, width, height);
+  const source = copy.data;
+  const sharp = context.createImageData(width, height);
+  const out = sharp.data;
+  out.set(source);
+  const amount = 0.35;
+  for (let y = 1; y < height - 1; y += 1) {
+    for (let x = 1; x < width - 1; x += 1) {
+      const i = (y * width + x) * 4;
+      for (let channel = 0; channel < 3; channel += 1) {
+        const center = source[i + channel];
+        const blur =
+          (source[i - 4 + channel] + source[i + 4 + channel] + source[i - width * 4 + channel] + source[i + width * 4 + channel]) / 4;
+        out[i + channel] = Math.max(0, Math.min(255, center + (center - blur) * amount));
+      }
+      out[i + 3] = 255;
+    }
+  }
+  context.putImageData(sharp, 0, 0);
 }
 
 function loadImage(file: Blob): Promise<HTMLImageElement> {
@@ -117,6 +160,7 @@ export async function speakLocal(text: string, lang: string): Promise<boolean> {
   const voice =
     voices.find((item) => item.lang.toLowerCase() === lang.toLowerCase()) ??
     voices.find((item) => item.lang.toLowerCase().startsWith(prefix));
+  if (!voice && voices.length > 0) return false;
   window.speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = voice?.lang || lang;
@@ -129,20 +173,17 @@ export async function speakLocal(text: string, lang: string): Promise<boolean> {
 export async function speakWithFallback(text: string, language: string, speechLang: string): Promise<void> {
   const spoken = await speakLocal(text, speechLang);
   if (spoken) return;
-  const response = await fetch("/api/speak", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ text, language }),
-  });
-  if (!response.ok) {
-    const payload = (await response.json().catch(() => null)) as { error?: string } | null;
-    throw new Error(payload?.error || "Non riesco a leggere il testo.");
+  try {
+    const { speakWithGemini } = await import("./gemini");
+    const blob = await speakWithGemini(text);
+    const url = URL.createObjectURL(blob);
+    const audio = new Audio(url);
+    audio.onended = () => URL.revokeObjectURL(url);
+    await audio.play();
+  } catch {
+    const fallback = await speakLocal(text, speechLang || language);
+    if (!fallback) throw new Error("Non riesco a leggere il testo. Su iPhone controlla che sia installata una voce giapponese.");
   }
-  const blob = await response.blob();
-  const url = URL.createObjectURL(blob);
-  const audio = new Audio(url);
-  audio.onended = () => URL.revokeObjectURL(url);
-  await audio.play();
 }
 
 export async function copyText(text: string): Promise<void> {
