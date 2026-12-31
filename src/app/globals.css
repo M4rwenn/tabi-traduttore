@@ -197,6 +197,15 @@ button {
   margin-bottom: 12px;
 }
 
+.error-detail {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.4;
+  opacity: 0.82;
+  word-break: break-word;
+}
+
 .tabs {
   position: fixed;
   left: 0;
@@ -233,7 +242,7 @@ button {
 .stage {
   position: relative;
   overflow: auto;
-  max-height: 62dvh;
+  max-height: 78dvh;
   border-radius: 18px;
   background: #111;
   -webkit-overflow-scrolling: touch;

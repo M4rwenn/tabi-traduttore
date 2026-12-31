@@ -11,8 +11,9 @@ import {
   saveHistoryItem,
   speakWithFallback,
 } from "@/lib/browser";
+import { TranslatedPhoto } from "@/components/TranslatedPhoto";
 import { findDishImage } from "@/lib/dishImage";
-import { analyzePhoto, transcribeAudio, translateText } from "@/lib/gemini";
+import { analyzePhoto, GeminiError, transcribeAudio, translateText } from "@/lib/gemini";
 import { clearGeminiKey, looksLikeGeminiKey, readGeminiKey, saveGeminiKey } from "@/lib/key";
 import { LANGUAGES, languageByCode } from "@/lib/languages";
 import { ORDER_PHRASE, PHRASE_CATEGORIES, PHRASES } from "@/lib/phrases";
@@ -35,6 +36,7 @@ export function TravelApp() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [keyDraft, setKeyDraft] = useState("");
   const [error, setError] = useState("");
+  const [errorDetail, setErrorDetail] = useState("");
   const [busy, setBusy] = useState("");
   const [showInstall, setShowInstall] = useState(false);
   const [offline, setOffline] = useState(false);
@@ -70,6 +72,16 @@ export function TravelApp() {
   const [dishImages, setDishImages] = useState<Record<string, string>>({});
 
   const current = photos[photoIndex];
+
+  function clearError() {
+    setError("");
+    setErrorDetail("");
+  }
+
+  function reportError(err: unknown, fallback: string) {
+    setError(err instanceof Error ? err.message : fallback);
+    setErrorDetail(err instanceof GeminiError ? err.detail : "");
+  }
 
   useEffect(() => {
     const savedTheme = localStorage.getItem("tabi-theme");
@@ -128,12 +140,13 @@ export function TravelApp() {
     if (readGeminiKey()) return true;
     setSettingsOpen(true);
     setError("Per tradurre serve la tua chiave Gemini gratuita. Le istruzioni sono qui sotto.");
+    setErrorDetail("");
     return false;
   }
 
   async function analyzeDataUrl(dataUrl: string) {
     if (!needKey()) return;
-    setError("");
+    clearError();
     setBusy("Sto leggendo la foto, anche il testo scritto a mano…");
     setSelected([]);
     try {
@@ -157,7 +170,7 @@ export function TravelApp() {
         expenseTotal: result.receipt?.total ?? undefined,
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Lettura non riuscita.");
+      reportError(err, "Lettura non riuscita.");
     } finally {
       setBusy("");
     }
@@ -169,12 +182,12 @@ export function TravelApp() {
       const dataUrl = await fileToJpegDataUrl(file);
       await analyzeDataUrl(dataUrl);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Non riesco ad aprire la foto.");
+      reportError(err, "Non riesco ad aprire la foto.");
     }
   }
 
   async function startCamera() {
-    setError("");
+    clearError();
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: { ideal: "environment" }, width: { ideal: 3840 }, height: { ideal: 2160 } },
@@ -190,6 +203,7 @@ export function TravelApp() {
       });
     } catch {
       setError("Per usare la fotocamera, consenti l’accesso quando iPhone lo chiede. Se l’hai negato: Impostazioni → Safari → Fotocamera.");
+      setErrorDetail("");
     }
   }
 
@@ -210,6 +224,7 @@ export function TravelApp() {
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.95));
     if (!blob) {
       setError("Non riesco a salvare lo scatto. Riprova.");
+      setErrorDetail("");
       return;
     }
     const dataUrl = await fileToJpegDataUrl(blob);
@@ -217,10 +232,11 @@ export function TravelApp() {
   }
 
   async function startRecording() {
-    setError("");
+    clearError();
     if (!needKey()) return;
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       setError("Questo iPhone non può registrare l’audio da qui. Aggiorna iOS e riprova.");
+      setErrorDetail("");
       return;
     }
     try {
@@ -243,6 +259,7 @@ export function TravelApp() {
       }, 45000);
     } catch {
       setError("Per parlare, consenti il microfono. Se l’hai negato: Impostazioni → Safari → Microfono.");
+      setErrorDetail("");
     }
   }
 
@@ -278,7 +295,7 @@ export function TravelApp() {
       const speakLang = languageByCode(to)?.tts || to;
       await speakWithFallback(payload.translation, to, speakLang).catch(() => undefined);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Conversazione non riuscita.");
+      reportError(err, "Conversazione non riuscita.");
     } finally {
       setBusy("");
       setRecording(false);
@@ -287,7 +304,7 @@ export function TravelApp() {
 
   async function translateTypedText() {
     if (!needKey()) return;
-    setError("");
+    clearError();
     setBusy("Traduco…");
     try {
       const payload = await translateText(textIn, textSource, target);
@@ -304,14 +321,14 @@ export function TravelApp() {
         favorite: false,
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Traduzione non riuscita.");
+      reportError(err, "Traduzione non riuscita.");
     } finally {
       setBusy("");
     }
   }
 
   async function playPhrase(ja: string, it: string) {
-    setError("");
+    clearError();
     try {
       await speakWithFallback(ja, "ja", "ja-JP");
       await remember({
@@ -324,7 +341,7 @@ export function TravelApp() {
         favorite: false,
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Audio non disponibile.");
+      reportError(err, "Audio non disponibile.");
     }
   }
 
@@ -349,7 +366,12 @@ export function TravelApp() {
         <div className="banner">Tabi è gratis e usa la tua chiave Gemini. Il frasario funziona subito; per foto, voce e testo apri Chiave e segui i passaggi.</div>
       )}
       {offline && <div className="banner">Sei offline. Frasario e cronologia restano su questo iPhone. Per tradurre serve la connessione.</div>}
-      {error && <div className="error" role="alert">{error}</div>}
+      {error && (
+        <div className="error" role="alert">
+          {error}
+          {errorDetail && <div className="error-detail">{errorDetail}</div>}
+        </div>
+      )}
       {busy && <div className="banner">{busy}</div>}
 
       {settingsOpen && (
@@ -369,13 +391,14 @@ export function TravelApp() {
           <button className="btn" type="button" onClick={() => {
             if (!looksLikeGeminiKey(keyDraft)) {
               setError("La chiave sembra incompleta. Copiala tutta da Google AI Studio.");
+              setErrorDetail("");
               return;
             }
             saveGeminiKey(keyDraft);
             setHasKey(true);
             setKeyDraft("");
             setSettingsOpen(false);
-            setError("");
+            clearError();
           }}>Salva la chiave</button>
           {hasKey && (
             <button className="btn secondary" type="button" onClick={() => {
@@ -632,7 +655,7 @@ export function TravelApp() {
           ["frasi", "Frasi"],
           ["storia", "Cronologia"],
         ] as const).map(([id, label]) => (
-          <button key={id} className="tab" type="button" aria-current={tab === id ? "page" : undefined} onClick={() => { setError(""); setTab(id); }}>{label}</button>
+          <button key={id} className="tab" type="button" aria-current={tab === id ? "page" : undefined} onClick={() => { clearError(); setTab(id); }}>{label}</button>
         ))}
       </nav>
     </div>
@@ -663,16 +686,7 @@ function PhotoResultView({
   const [picked, setPicked] = useState<number[]>([]);
   return (
     <div className="stack">
-      <div className="stage">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={photo} alt="Foto tradotta" />
-        {result.blocks.map((block, index) => (
-          <div key={`${block.original}-${index}`} className="overlay" style={{ left: `${block.x}%`, top: `${block.y}%`, width: `${block.w}%`, minHeight: `${block.h}%` }}>
-            {block.translation}
-          </div>
-        ))}
-      </div>
-      <p className="small muted">Scorri la foto per vedere le traduzioni sovrapposte.</p>
+      <TranslatedPhoto photo={photo} blocks={result.blocks} />
       <div className="card">
         <h2 style={{ marginTop: 0 }}>{result.title}</h2>
         <p>{result.summary}</p>

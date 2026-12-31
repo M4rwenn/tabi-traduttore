@@ -20,6 +20,8 @@ export type TextBlock = {
   y: number;
   w: number;
   h: number;
+  price?: boolean;
+  vertical?: boolean;
 };
 
 export type PhotoResult = {

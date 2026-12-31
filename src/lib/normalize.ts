@@ -13,8 +13,52 @@ function asNumber(value: unknown, fallback: number): number {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
 }
 
-function clamp(value: number): number {
-  return Math.min(100, Math.max(0, value));
+function clamp(value: number, max = 100): number {
+  return Math.min(max, Math.max(0, value));
+}
+
+function looksLikePrice(text: string): boolean {
+  const compact = text.replace(/\s+/g, "");
+  return compact.length > 0 && compact.length <= 16 && /^[¥￥円]?[0-9０-９,，.]+[円¥￥]?$/.test(compact);
+}
+
+/** box_2d is [ymin, xmin, ymax, xmax] normalized to 0-1000. */
+export function boxToPercent(box: unknown): { x: number; y: number; w: number; h: number } | null {
+  if (!Array.isArray(box) || box.length < 4) return null;
+  const nums = box.slice(0, 4).map((value) => (typeof value === "number" ? value : Number(value)));
+  if (nums.some((value) => !Number.isFinite(value))) return null;
+  const [ymin, xmin, ymax, xmax] = nums;
+  const peak = Math.max(ymin, xmin, ymax, xmax);
+  const scale = peak > 100 ? 10 : peak > 1 ? 1 : 0.01;
+  const x = clamp(Math.min(xmin, xmax) / scale);
+  const y = clamp(Math.min(ymin, ymax) / scale);
+  const w = clamp(Math.abs(xmax - xmin) / scale);
+  const h = clamp(Math.abs(ymax - ymin) / scale);
+  if (w < 0.4 || h < 0.4) return null;
+  return { x, y, w, h };
+}
+
+function normalizeBlock(item: unknown): TextBlock | null {
+  const block = (item ?? {}) as Record<string, unknown>;
+  const fromBox = boxToPercent(block.box_2d ?? block.box2d ?? block.box);
+  const x = fromBox?.x ?? clamp(asNumber(block.x, 4));
+  const y = fromBox?.y ?? clamp(asNumber(block.y, 4));
+  const w = fromBox?.w ?? clamp(asNumber(block.w, 40));
+  const h = fromBox?.h ?? clamp(asNumber(block.h, 8));
+  const original = asString(block.original || block.label || block.ja);
+  const translation = asString(block.translation || block.it || block.text);
+  if (!original && !translation) return null;
+  const price = block.price === true || looksLikePrice(original);
+  return {
+    original,
+    translation: price && !translation ? original : translation,
+    x,
+    y,
+    w: Math.max(w, 1),
+    h: Math.max(h, 1),
+    price,
+    vertical: block.vertical === true,
+  };
 }
 
 const KINDS = new Set(["menu", "product", "pharmacy", "receipt", "omikuji", "culture", "sign", "ticket", "other"]);
@@ -43,17 +87,7 @@ export function normalizePhoto(raw: Record<string, unknown>): PhotoResult {
     : [];
 
   const blocks: TextBlock[] = Array.isArray(raw.blocks)
-    ? raw.blocks.slice(0, 40).map((item) => {
-        const block = (item ?? {}) as Record<string, unknown>;
-        return {
-          original: asString(block.original),
-          translation: asString(block.translation),
-          x: clamp(asNumber(block.x, 4)),
-          y: clamp(asNumber(block.y, 4)),
-          w: clamp(asNumber(block.w, 40)),
-          h: clamp(asNumber(block.h, 8)),
-        };
-      })
+    ? raw.blocks.slice(0, 80).map(normalizeBlock).filter((block): block is TextBlock => block !== null)
     : [];
 
   const productRaw = raw.product && typeof raw.product === "object" ? (raw.product as Record<string, unknown>) : null;

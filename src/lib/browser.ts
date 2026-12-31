@@ -47,7 +47,7 @@ export async function deleteHistoryItem(id: string): Promise<void> {
   });
 }
 
-export async function fileToJpegDataUrl(file: Blob, maxSide = 2400): Promise<string> {
+export async function fileToJpegDataUrl(file: Blob, maxSide = 2000): Promise<string> {
   const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" }).catch(() => null);
   const image = bitmap ?? (await loadImage(file));
   const width = "width" in image ? image.width : 0;
@@ -59,12 +59,18 @@ export async function fileToJpegDataUrl(file: Blob, maxSide = 2400): Promise<str
   const context = canvas.getContext("2d", { willReadFrequently: true });
   if (!context) throw new Error("Impossibile preparare la foto.");
   context.drawImage(image as CanvasImageSource, 0, 0, canvas.width, canvas.height);
-  enhanceForHandwriting(context, canvas.width, canvas.height);
+  liftFlatContrast(context, canvas.width, canvas.height);
   if (bitmap) bitmap.close();
-  return canvas.toDataURL("image/jpeg", 0.92);
+  let quality = 0.88;
+  let url = canvas.toDataURL("image/jpeg", quality);
+  while (url.length > 3_600_000 && quality > 0.64) {
+    quality -= 0.08;
+    url = canvas.toDataURL("image/jpeg", quality);
+  }
+  return url;
 }
 
-function enhanceForHandwriting(context: CanvasRenderingContext2D, width: number, height: number): void {
+function liftFlatContrast(context: CanvasRenderingContext2D, width: number, height: number): void {
   const frame = context.getImageData(0, 0, width, height);
   const pixels = frame.data;
   let min = 255;
@@ -75,35 +81,30 @@ function enhanceForHandwriting(context: CanvasRenderingContext2D, width: number,
     if (y > max) max = y;
   }
   const span = Math.max(24, max - min);
-  const contrast = span < 140 ? 1.28 : 1.12;
+  if (span >= 150) return;
   for (let i = 0; i < pixels.length; i += 4) {
     for (let channel = 0; channel < 3; channel += 1) {
       const stretched = ((pixels[i + channel] - min) / span) * 255;
-      const mixed = pixels[i + channel] * 0.35 + stretched * 0.65;
-      pixels[i + channel] = Math.max(0, Math.min(255, (mixed - 128) * contrast + 128));
+      pixels[i + channel] = Math.max(0, Math.min(255, pixels[i + channel] * 0.55 + stretched * 0.45));
     }
   }
   context.putImageData(frame, 0, 0);
+}
 
-  const copy = context.getImageData(0, 0, width, height);
-  const source = copy.data;
-  const sharp = context.createImageData(width, height);
-  const out = sharp.data;
-  out.set(source);
-  const amount = 0.35;
-  for (let y = 1; y < height - 1; y += 1) {
-    for (let x = 1; x < width - 1; x += 1) {
-      const i = (y * width + x) * 4;
-      for (let channel = 0; channel < 3; channel += 1) {
-        const center = source[i + channel];
-        const blur =
-          (source[i - 4 + channel] + source[i + 4 + channel] + source[i - width * 4 + channel] + source[i + width * 4 + channel]) / 4;
-        out[i + channel] = Math.max(0, Math.min(255, center + (center - blur) * amount));
-      }
-      out[i + 3] = 255;
-    }
+export async function shareOrSaveImage(dataUrl: string, filename = "tabi-traduzione.jpg"): Promise<void> {
+  const blob = await fetch(dataUrl).then((response) => response.blob());
+  const file = new File([blob], filename, { type: "image/jpeg" });
+  const nav = navigator as Navigator & { canShare?: (data: ShareData) => boolean };
+  if (nav.canShare?.({ files: [file] })) {
+    await navigator.share({ files: [file], title: "Tabi" });
+    return;
   }
-  context.putImageData(sharp, 0, 0);
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
 function loadImage(file: Blob): Promise<HTMLImageElement> {
