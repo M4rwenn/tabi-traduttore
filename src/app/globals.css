@@ -250,6 +250,46 @@ button {
 
 .stage img { width: 100%; display: block; }
 
+.stage-button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  cursor: zoom-in;
+}
+
+.photo-zoom {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  background: #0c0b0a;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.photo-zoom .btn.secondary.photo-zoom-close {
+  align-self: flex-end;
+  width: auto;
+  margin: 10px 12px;
+  background: #f7f3ea;
+  color: #1c1916;
+  border-color: #f7f3ea;
+}
+
+.photo-zoom-scroll {
+  flex: 1;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.photo-zoom-scroll img {
+  width: 220%;
+  max-width: none;
+  display: block;
+}
+
 .overlay {
   position: absolute;
   background: rgba(255, 250, 243, 0.92);

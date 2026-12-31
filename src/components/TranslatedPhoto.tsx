@@ -10,6 +10,7 @@ export function TranslatedPhoto({ photo, blocks }: { photo: string; blocks: Text
   const [showOriginal, setShowOriginal] = useState(false);
   const [problem, setProblem] = useState("");
   const [saving, setSaving] = useState(false);
+  const [zoom, setZoom] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -33,10 +34,10 @@ export function TranslatedPhoto({ photo, blocks }: { photo: string; blocks: Text
 
   return (
     <div className="stack">
-      <div className="stage">
+      <button className="stage stage-button" type="button" onClick={() => setZoom(true)}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={shown} alt={showOriginal || !translated ? "Foto originale" : "Foto con il testo tradotto in italiano"} />
-      </div>
+      </button>
       <div className="row">
         <button className="btn secondary" type="button" onClick={() => setShowOriginal((value) => !value)} disabled={!translated}>
           {showOriginal ? "Vedi la traduzione" : "Vedi l’originale"}
@@ -57,12 +58,23 @@ export function TranslatedPhoto({ photo, blocks }: { photo: string; blocks: Text
       </div>
       <p className="small muted">
         {translated
-          ? "Tieni premuto sulla foto per salvarla in Foto. I prezzi restano quelli originali."
+          ? "Tocca la foto per ingrandirla. Tieni premuto per salvarla in Foto. I prezzi restano quelli originali."
           : blocks.length
             ? "Sto scrivendo la traduzione sulla foto…"
             : "Non ho trovato riquadri di testo da ridisegnare. Sotto restano la traduzione e i piatti."}
       </p>
       {problem && <p className="small">{problem}</p>}
+      {zoom && (
+        <div className="photo-zoom" role="dialog" aria-modal="true" aria-label="Foto ingrandita">
+          <button className="btn secondary photo-zoom-close" type="button" onClick={() => setZoom(false)}>
+            Chiudi
+          </button>
+          <div className="photo-zoom-scroll">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={shown} alt={showOriginal || !translated ? "Foto originale ingrandita" : "Foto tradotta ingrandita"} />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

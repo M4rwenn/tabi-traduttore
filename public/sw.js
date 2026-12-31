@@ -1,4 +1,4 @@
-const CACHE = "tabi-shell-v5";
+const CACHE = "tabi-shell-v13";
 
 function scoped(path) {
   return new URL(path, self.registration.scope).toString();
